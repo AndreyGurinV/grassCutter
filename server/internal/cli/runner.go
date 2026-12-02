@@ -115,15 +115,15 @@ func (r *Runner) Drive(ctx context.Context, p DriveParams) (*Result, error) {
 }
 
 func (r *Runner) Wheel(ctx context.Context, p WheelParams) (*Result, error) {
-	if p.Index < 0 || p.Index > 3 {
-		return nil, fmt.Errorf("index must be 0..3 (FL FR RL RR)")
+	if p.Index < 0 || p.Index > 1 {
+		return nil, fmt.Errorf("index must be 0..1 (FL FR)")
 	}
 	return r.call(ctx, map[string]any{"cmd": "wheel", "index": p.Index, "speed": p.Speed})
 }
 
 func (r *Runner) CalibrateSweep(ctx context.Context, p CalibrateParams) (*Result, error) {
-	if p.Channel < 0 || p.Channel > 3 {
-		return nil, fmt.Errorf("channel must be 0..3")
+	if p.Channel < 0 || p.Channel > 1 {
+		return nil, fmt.Errorf("channel must be 0..1 (VOUT A/B)")
 	}
 	fromV, toV, step, delay := p.FromV, p.ToV, p.Step, p.Delay
 	if toV == 0 && fromV == 0 {

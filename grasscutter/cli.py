@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="grasscutter", description="4-wheel BLDC cart control")
+    p = argparse.ArgumentParser(prog="grasscutter", description="2-wheel (FL/FR) BLDC cart control")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--mock", action="store_true", help="Force mock I2C/GPIO")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -35,12 +35,12 @@ def _build_parser() -> argparse.ArgumentParser:
     d.add_argument("--hold", type=float, default=0.0, help="Hold seconds then stop")
 
     w = sub.add_parser("wheel", help="Set one wheel signed speed")
-    w.add_argument("index", type=int, choices=(0, 1, 2, 3), help="0=FL 1=FR 2=RL 3=RR")
+    w.add_argument("index", type=int, choices=(0, 1), help="0=FL 1=FR")
     w.add_argument("speed", type=float, help="Signed speed [-1..1]")
     w.add_argument("--hold", type=float, default=0.0)
 
     c = sub.add_parser("calibrate-sweep", help="Sweep one DAC channel volts (bench only)")
-    c.add_argument("channel", type=int, choices=(0, 1, 2, 3))
+    c.add_argument("channel", type=int, choices=(0, 1), help="0=VOUT A/FL 1=VOUT B/FR")
     c.add_argument("--from-v", type=float, default=0.0)
     c.add_argument("--to-v", type=float, default=4.2)
     c.add_argument("--step", type=float, default=0.2)

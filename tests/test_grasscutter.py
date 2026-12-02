@@ -14,19 +14,17 @@ from grasscutter.mcp4728 import MCP4728, MockBus, _pack_channel
 
 class TestKinematics(unittest.TestCase):
     def test_straight(self) -> None:
-        fl, fr, rl, rr = tank_drive(0.5, 0.0)
+        fl, fr = tank_drive(0.5, 0.0)
         self.assertAlmostEqual(fl.speed, 0.5)
         self.assertAlmostEqual(fr.speed, 0.5)
-        self.assertAlmostEqual(rl.speed, 0.5)
-        self.assertAlmostEqual(rr.speed, 0.5)
 
     def test_turn_right(self) -> None:
-        fl, fr, rl, rr = tank_drive(0.5, 0.2)
+        fl, fr = tank_drive(0.5, 0.2)
         self.assertAlmostEqual(fl.speed, 0.3)
         self.assertAlmostEqual(fr.speed, 0.7)
 
     def test_spin(self) -> None:
-        fl, fr, _, _ = tank_drive(0.0, 0.5)
+        fl, fr = tank_drive(0.0, 0.5)
         self.assertAlmostEqual(fl.speed, -0.5)
         self.assertAlmostEqual(fr.speed, 0.5)
 
@@ -77,11 +75,13 @@ class TestController(unittest.TestCase):
             self.assertTrue(cart.armed)
             cart.drive(0.2, 0.0)
             st = cart.status()
+            self.assertEqual(st["wheels"], ["FL", "FR"])
+            self.assertEqual(len(st["speeds"]), 2)
             self.assertTrue(all(s > 0 for s in st["speeds"]))
             self.assertTrue(all(v >= cart.cfg.throttle.v_start - 1e-6 for v in st["dac_volts"]))
             cart.disarm()
             self.assertFalse(cart.armed)
-            self.assertEqual(cart.status()["speeds"], [0.0, 0.0, 0.0, 0.0])
+            self.assertEqual(cart.status()["speeds"], [0.0, 0.0])
 
     def test_reverse_interlock(self) -> None:
         with CartController(mock=True) as cart:
@@ -91,6 +91,12 @@ class TestController(unittest.TestCase):
             st = cart.status()
             self.assertTrue(st["reverse"][0])
             self.assertLess(st["speeds"][0], 0)
+
+    def test_rejects_rear_index(self) -> None:
+        with CartController(mock=True) as cart:
+            cart.arm()
+            with self.assertRaises(ValueError):
+                cart.set_wheel(2, 0.1)
 
 
 if __name__ == "__main__":

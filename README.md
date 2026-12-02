@@ -1,10 +1,10 @@
-# grassCutter — тележка на 4× BLDC + Raspberry Pi
+# grassCutter — тележка на 2× BLDC (передние) + Raspberry Pi
 
-Управление четырьмя контроллерами **JRAHK Double Row 18 Tubes** с **Raspberry Pi Model B Rev 2**.
+Управление двумя контроллерами **JRAHK Double Row 18 Tubes** (колёса **FL / FR**) с **Raspberry Pi Model B Rev 2**.
 
-- Скорость: аналог **0–5 В** через **MCP4728** (I2C)
-- Реверс: сухой контакт через **PC817**
-- Кинематика: **skid-steer / tank**
+- Скорость: аналог **0–5 В** через **MCP4728** (I2C), каналы A/B
+- Реверс: сухой контакт через **PC817** ×2
+- Кинематика: **skid-steer / tank** (лево / право)
 - E-STOP: контактор на BAT+
 
 ## Документация
@@ -50,7 +50,7 @@ GRASSCUTTER_MOCK=1 python -m grasscutter.cli drive --v 0.2 --w 0.1
 | SDA | **GPIO2** | **3** |
 | SCL | **GPIO3** | **5** |
 | GND | — | **6** |
-| DIR FL / FR / RL / RR | 17 / 27 / 22 / 23 | см. header |
+| DIR FL / FR | 17 / 27 | см. header |
 | ESTOP enable | 24 | см. header |
 | Status LED | 25 | см. header |
 

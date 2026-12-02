@@ -1,4 +1,7 @@
-"""High-level cart controller: DAC speed, reverse interlock, E-STOP fail-safe."""
+"""High-level cart controller: DAC speed, reverse interlock, E-STOP fail-safe.
+
+Front axle only: FL / FR (MCP4728 channels A / B).
+"""
 
 from __future__ import annotations
 
@@ -12,20 +15,13 @@ from typing import Sequence
 
 from .config import Config, load_config
 from .gpio_backend import LOW, GpioBackend, create_gpio
-from .kinematics import (
-    FL,
-    FR,
-    RL,
-    RR,
-    WheelCommand,
-    speed_to_volts,
-    tank_drive,
-)
+from .kinematics import FL, FR, speed_to_volts, tank_drive
 from .mcp4728 import MCP4728, MockBus, open_smbus
 
 log = logging.getLogger(__name__)
 
-WHEEL_NAMES = ("FL", "FR", "RL", "RR")
+WHEEL_NAMES = ("FL", "FR")
+NUM_WHEELS = 2
 
 
 class CartController:
@@ -56,8 +52,8 @@ class CartController:
 
         self._lock = threading.RLock()
         self._armed = False
-        self._dir_reverse = [False, False, False, False]
-        self._speeds = [0.0, 0.0, 0.0, 0.0]
+        self._dir_reverse = [False, False]
+        self._speeds = [0.0, 0.0]
         self._closed = False
 
         self._setup_gpio()
@@ -101,7 +97,7 @@ class CartController:
         except Exception:  # noqa: BLE001
             log.exception("failsafe: GPIO clear failed")
         self._armed = False
-        self._speeds = [0.0, 0.0, 0.0, 0.0]
+        self._speeds = [0.0, 0.0]
 
     @property
     def armed(self) -> bool:
@@ -129,7 +125,7 @@ class CartController:
     def stop(self) -> None:
         with self._lock:
             self._dac.zero_all()
-            self._speeds = [0.0, 0.0, 0.0, 0.0]
+            self._speeds = [0.0, 0.0]
 
     def close(self) -> None:
         with self._lock:
@@ -145,8 +141,8 @@ class CartController:
 
     def set_wheel(self, wheel: int, speed: float) -> None:
         """Set one wheel signed speed in [-1, 1]. Requires armed for non-zero."""
-        if wheel not in (FL, FR, RL, RR):
-            raise ValueError("wheel must be 0..3 (FL FR RL RR)")
+        if wheel not in (FL, FR):
+            raise ValueError("wheel must be 0..1 (FL FR)")
         speed = max(-1.0, min(1.0, float(speed)))
         with self._lock:
             if speed != 0.0 and not self._armed:
@@ -154,8 +150,8 @@ class CartController:
             self._apply_wheel(wheel, speed)
 
     def set_wheels(self, speeds: Sequence[float]) -> None:
-        if len(speeds) != 4:
-            raise ValueError("need 4 speeds")
+        if len(speeds) != NUM_WHEELS:
+            raise ValueError("need 2 speeds (FL, FR)")
         with self._lock:
             if any(s != 0.0 for s in speeds) and not self._armed:
                 raise RuntimeError("not armed — call arm() first")
@@ -199,13 +195,16 @@ class CartController:
 
     def status(self) -> dict:
         with self._lock:
-            volts = [self._dac.code_to_volts(c) for c in self._dac.codes]
+            # Channels A/B used; report those for wheel status
+            codes = self._dac.codes[:NUM_WHEELS]
+            volts = [self._dac.code_to_volts(c) for c in codes]
             return {
                 "armed": self._armed,
                 "mock": self._mock,
+                "wheels": list(WHEEL_NAMES),
                 "speeds": list(self._speeds),
                 "reverse": list(self._dir_reverse),
-                "dac_codes": list(self._dac.codes),
+                "dac_codes": list(codes),
                 "dac_volts": volts,
                 "estop_en": bool(self._gpio.read(self.cfg.gpio.estop_en)),
             }

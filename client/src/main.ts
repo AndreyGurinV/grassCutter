@@ -6,7 +6,7 @@ import "@fontsource/outfit/700.css";
 import "./styles.css";
 import { api, type CartStatus } from "./api";
 
-const WHEEL_NAMES = ["FL", "FR", "RL", "RR"] as const;
+const WHEEL_NAMES = ["FL", "FR"] as const;
 
 type AppState = {
   status: CartStatus | null;

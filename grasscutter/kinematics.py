@@ -1,4 +1,4 @@
-"""Throttle mapping and skid-steer kinematics."""
+"""Throttle mapping and skid-steer kinematics (front wheels only)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from .config import ThrottleCal
 
-# Wheel index: 0=FL, 1=FR, 2=RL, 3=RR
-FL, FR, RL, RR = 0, 1, 2, 3
+# Wheel index: 0=FL, 1=FR
+FL, FR = 0, 1
 
 
 @dataclass(frozen=True)
@@ -44,9 +44,9 @@ def tank_drive(
     *,
     max_speed: float = 1.0,
     max_turn: float = 1.0,
-) -> tuple[WheelCommand, WheelCommand, WheelCommand, WheelCommand]:
+) -> tuple[WheelCommand, WheelCommand]:
     """
-    Skid-steer: left = v - w, right = v + w.
+    Skid-steer on front axle: left = v - w, right = v + w.
     v > 0 forward, w > 0 turn right (right side faster when going forward).
     """
     v = clamp(v, -max_speed, max_speed)
@@ -56,6 +56,4 @@ def tank_drive(
     return (
         WheelCommand(left),   # FL
         WheelCommand(right),  # FR
-        WheelCommand(left),   # RL
-        WheelCommand(right),  # RR
     )

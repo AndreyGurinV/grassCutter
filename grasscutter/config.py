@@ -18,8 +18,6 @@ class ThrottleCal:
 class GpioMap:
     dir_fl: int
     dir_fr: int
-    dir_rl: int
-    dir_rr: int
     estop_en: int
     status_led: int
 
@@ -37,9 +35,9 @@ class Config:
     raw: dict[str, Any]
 
     @property
-    def dir_pins(self) -> tuple[int, int, int, int]:
+    def dir_pins(self) -> tuple[int, int]:
         g = self.gpio
-        return (g.dir_fl, g.dir_fr, g.dir_rl, g.dir_rr)
+        return (g.dir_fl, g.dir_fr)
 
 
 def _find_config(path: Path | None) -> Path:
@@ -74,8 +72,6 @@ def load_config(path: Path | None = None) -> Config:
         gpio=GpioMap(
             dir_fl=int(gpio["dir_fl"]),
             dir_fr=int(gpio["dir_fr"]),
-            dir_rl=int(gpio["dir_rl"]),
-            dir_rr=int(gpio["dir_rr"]),
             estop_en=int(gpio["estop_en"]),
             status_led=int(gpio["status_led"]),
         ),

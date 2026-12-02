@@ -5,8 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "grasscutter"
 version = "0.1.0"
-description = "Raspberry Pi control for 4× JRAHK Double Row 18 Tubes BLDC cart"
-readme = "README.md"
+description = "Raspberry Pi control for 2× JRAHK Double Row 18 Tubes BLDC cart (FL/FR)"readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "PyYAML>=6.0",

@@ -114,8 +114,8 @@ func (s *Server) handleWheel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if p.Index < 0 || p.Index > 3 {
-		writeError(w, http.StatusBadRequest, "index must be 0..3 (FL FR RL RR)")
+	if p.Index < 0 || p.Index > 1 {
+		writeError(w, http.StatusBadRequest, "index must be 0..1 (FL FR)")
 		return
 	}
 	if p.Speed < -1 || p.Speed > 1 {
@@ -133,8 +133,8 @@ func (s *Server) handleCalibrateSweep(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if p.Channel < 0 || p.Channel > 3 {
-		writeError(w, http.StatusBadRequest, "channel must be 0..3")
+	if p.Channel < 0 || p.Channel > 1 {
+		writeError(w, http.StatusBadRequest, "channel must be 0..1 (VOUT A/B)")
 		return
 	}
 	s.respondCLI(w, r, func() (*cli.Result, error) {

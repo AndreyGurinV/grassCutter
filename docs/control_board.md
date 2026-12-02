@@ -1,6 +1,7 @@
-# Плата управления: MCP4728-E/UN + TXS0102DCTR + 4×PC817
+# Плата управления: MCP4728-E/UN + TXS0102DCTR + 2×PC817
 
 Прототип под купленные чипы: **MCP4728-E/UN** (MSOP-10) и **TXS0102DCTR** (SSOP-8 / DCT).
+**Два ведущих колеса: FL / FR** (задние не используются).
 Схема сверена с [docs/mcp4728.pdf](mcp4728.pdf) и [docs/txs0102.pdf](txs0102.pdf).
 
 ## Блок-схема
@@ -16,8 +17,6 @@ flowchart TB
     GND3["P6_GND"]
     G17[GPIO17_DIR_FL]
     G27[GPIO27_DIR_FR]
-    G22[GPIO22_DIR_RL]
-    G23[GPIO23_DIR_RR]
     G24[GPIO24_ESTOP]
     G25[GPIO25_STATUS]
   end
@@ -26,8 +25,6 @@ flowchart TB
     DAC[MCP4728_E_UN]
     OA[PC817_FL]
     OB[PC817_FR]
-    OC[PC817_RL]
-    OD[PC817_RR]
     Q1[AO3400_contactor_FET]
     V5[VDD_5V]
     SG[STAR_GND]
@@ -41,12 +38,8 @@ flowchart TB
   LS -->|B2_SCL| DAC
   DAC -->|VOUTA| SIG_FL[Throttle_SIG_FL]
   DAC -->|VOUTB| SIG_FR[Throttle_SIG_FR]
-  DAC -->|VOUTC| SIG_RL[Throttle_SIG_RL]
-  DAC -->|VOUTD| SIG_RR[Throttle_SIG_RR]
   G17 --> OA
   G27 --> OB
-  G22 --> OC
-  G23 --> OD
   G24 --> Q1
   GND3 --> SG
 ```
@@ -156,8 +149,8 @@ TXS OE ──[10 kΩ]── GND
 | 5 | RDY/BSY | float, если не используется; иначе **~100 кΩ** к VDD |
 | 6 | VOUT A | SIG_FL (+ опц. 100 Ω series) |
 | 7 | VOUT B | SIG_FR |
-| 8 | VOUT C | SIG_RL |
-| 9 | VOUT D | SIG_RR |
+| 8 | VOUT C | **NC** (не используется) |
+| 9 | VOUT D | **NC** (не используется) |
 | 10 | VSS | STAR_GND |
 
 ## Схема по цепям
@@ -171,7 +164,7 @@ Buck 5V ──────── VDD_5V ──── MCP4728 VDD
 Pi pin 1 (3V3) ─ VDD_3V3 ─── TXS0102 VCCA   (низкая сторона, 1.65…3.6 В)
                            └── TXS0102 OE     (active High; см. выше)
 
-Pi pin 6 (GND) ─ STAR_GND ── TXS GND, MCP4728 VSS, 4× throttle Black
+Pi pin 6 (GND) ─ STAR_GND ── TXS GND, MCP4728 VSS, 2× throttle Black
 ```
 
 Развязка:
@@ -197,20 +190,19 @@ MCP4728 RDY/BSY ── NC (float) или 100 кΩ → VDD
 
 Адрес I2C: **0x60** (`1 1 0 0 0 0 0`, A2A1A0=000 factory default).
 
-Каналы:
+Каналы (используются только A/B):
 
 | DAC | Колесо | Throttle SIG |
 |---|---|---|
 | VOUT A | FL | SIG_FL |
 | VOUT B | FR | SIG_FR |
-| VOUT C | RL | SIG_RL |
-| VOUT D | RR | SIG_RR |
+| VOUT C / D | — | не подключать |
 
-На каждый VOUT (опционально): **100 Ω** последовательно; при необходимости фильтра — конденсатор **≤ 1 nF** к GND **после** резистора (не 10 nF: лимит даташита 1000 pF).
+На каждый используемый VOUT (опционально): **100 Ω** последовательно; при необходимости фильтра — конденсатор **≤ 1 nF** к GND **после** резистора (не 10 nF: лимит даташита 1000 pF).
 
 Нагрузка throttle SIG контроллера обычно высокоомная (холл-вход) — это ок (Microchip: RL ≥ 5 кΩ желательно).
 
-### 3. Реверс — PC817 ×4
+### 3. Реверс — PC817 ×2
 
 ```
 GPIO17 ──[330 Ω]── PC817_FL anode
@@ -220,12 +212,12 @@ PC817_FL collector ── REV_FL_A  (провод reverse #1 контролле�
 PC817_FL emitter   ── REV_FL_B  (провод reverse #2 контроллера FL)
 ```
 
+Аналогично GPIO27 → PC817_FR → reverse FR.
+
 | GPIO | Оптопара | Колесо |
 |---|---|---|
 | 17 | PC817_FL | FL |
 | 27 | PC817_FR | FR |
-| 22 | PC817_RL | RL |
-| 23 | PC817_RR | RR |
 
 ПО: GPIO HIGH = reverse (замкнуто), LOW = forward.
 
@@ -247,9 +239,9 @@ GPIO25 — status LED (330 Ω).
 
 | Разъём | Контакты |
 |---|---|
-| J_PI | pin1 3V3, pin3 SDA (GPIO2), pin5 SCL (GPIO3), pin6 GND, GPIO17/27/22/23/24/25 |
-| J_TH_FL…RR | SIG, GND (Red +5V контроллера не подключать) |
-| J_REV_FL…RR | пара reverse |
+| J_PI | pin1 3V3, pin3 SDA (GPIO2), pin5 SCL (GPIO3), pin6 GND, GPIO17/27/24/25 |
+| J_TH_FL, J_TH_FR | SIG, GND (Red +5V контроллера не подключать) |
+| J_REV_FL, J_REV_FR | пара reverse |
 | J_ESTOP | к катушке / драйверу |
 | J_5V | VDD_5V + GND от buck |
 
@@ -257,16 +249,16 @@ GPIO25 — status LED (330 Ω).
 
 | Кол-во | Позиция | Примечание |
 |---|---|---|
-| 1 | **MCP4728-E/UN** | MSOP-10, адрес 0x60 |
+| 1 | **MCP4728-E/UN** | MSOP-10, адрес 0x60; каналы A/B |
 | 1 | **TXS0102DCTR** | SSOP-8 DCT, VCCA=3.3 / VCCB=5 |
-| 4 | PC817 | или 1× TLP281-4 |
-| 4 | 330 Ω | LED оптопар |
+| 2 | PC817 | реверс FL/FR |
+| 2 | 330 Ω | LED оптопар |
 | 1 | 10 кΩ | OE pulldown (если не вяжете OE напрямую к VCCA) |
 | 1 | 1 кΩ | gate FET |
 | 1 | AO3400 / 2N7000 / IRLZ44 | драйвер катушки |
 | 1 | 1N4007 | flyback |
-| 4 | 100 Ω | series на VOUT (опц.) |
-| 4 | ≤1 nF | фильтр SIG (опц., не больше 1000 pF) |
+| 2 | 100 Ω | series на VOUT A/B (опц.) |
+| 2 | ≤1 nF | фильтр SIG (опц., не больше 1000 pF) |
 | 3 | 100 nF | VCCA, VCCB, VDD |
 | 1 | 10 µF | bulk у MCP4728 VDD |
 | 1 | 10–47 µF / 10 В | bulk шины 5 В |
